@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+	<style>
+		.t901-blue-background{
+			background-color: #003763;
+			color: #FFFFFF;
+		}
+		.t901-dark-background{
+			background-color: #001221;
+			color: #FFFFFF;
+		}
+		.t901-green-background{
+			background-color: #85bc00;
+			color: #FFFFFF;
+		}
+		.t901-gold-background{
+			background-color: #ffbf3b;
+			color: #FFFFFF;
+		}
+		.t901-lightgrey-background{
+			background-color: #9d9fa1;
+			color: #FFFFFF;
+		}
+		.t901-darkgrey-background{
+			background-color: #404041;
+			color:#FFFFFF;
+		}
+		.hoverhighlightable:hover {
+			background-color: #ffbf3b;
+		}
+		label {
+			display: block;
+		}
+		#custom-tags-list {
+			margin-bottom: 5px;
+		}
+		label[for="file-elem"] {
+			display: inline-block;
+		}
+		input[type=file] {
+			display: none;
+		}
+		#drop-area {
+			position: relative;
+			display: flex;
+			gap: 10px;
+			flex-direction: column;
+			justify-content: center;
+			align-items: center;
+			height: 200px;
+			padding: 20px;
+			border-radius: 10px;
+			border: 2px dashed #404041;
+			transition: background-color .2s ease-in-out, border .2s ease-in-out, color .2s ease-in-out;
+		}
+		#drop-area:hover {
+			background-color: #93aad7;
+			color: #404041;
+			border: 2px dashed #9d9fa1;
+		}
+		#drop-area.drag-active {
+			background-color: #93aad7;
+			color: #404041;
+			border: 2px dashed #9d9fa1;
+		}
+		#tag-checklist {
+			max-height: 200px;
+			overflow-y: auto;
+		}
+		#custom-tags-list {
+			max-height: 200px;
+			overflow-y: auto;
+		}
+		#question-display {
+			max-height: 332px;
+			overflow-y: auto;
+		}
+		.inner-colors {
+			background-color: #ceed85;
+			color: #000000;
+		}
+		.show-inline {
+			display: inline-block;
+		}
+		.switch {
+			position: relative;
+			width: 35px;
+			height: 20px;
+		}
+		.switch input {
+			display: none;
+		}
+		.slider {
+			position: absolute;
+			cursor: pointer;
+			top: 0;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			background-color:#dde0e4;
+			transition: .4s;
+			border-radius: 54px;
+		}
+		.slider:before {
+			position: absolute;
+			content: "";
+			height: 13px;
+			width: 13px;
+			left: 3px;
+			bottom: 4px;
+			background-color: #FFFFFF;
+			transition: .4s;
+			border-radius: 50%;
+		}
+		input:checked + .slider {
+			background-color: #ffbf3b;
+		}
+		input:focus + .slider {
+			box-shadow: 0 0 1px #ffbf3b;
+		}
+		input:checked + .slider:before {
+			transform: translateX(16px);
+		}
+		#toggle-label {
+			transform: translate(0, -30%);
+		}
+		#question-num-para {
+			transform: translate(0, +10%);
+		}
+		.initially-hidden {
+			display: none
+		}
+	</style>
+	<script>
+		document.addEventListener("DOMContentLoaded", afterDOMLoads);
+
+		let questionsArray = [];
+		let currentQ = "";
+		let defaultFilename = "";
+
+		function afterDOMLoads() {
+			function loadQuestion(question) {
+				currentQ = questionsArray.indexOf(question);
+				document.getElementById("question-num-para").innerHTML = `<strong>Question ${currentQ + 1}</strong>`;
+				document.getElementById("question-para").innerHTML = `<strong>Question:</strong> ${question['Question']}`;
+				document.getElementById("answer1-para").innerHTML = `<strong>Answer 1:</strong> ${question['Answer 1']}`;
+				document.getElementById("answer2-para").innerHTML = `<strong>Answer 2:</strong> ${question['Answer 2']}`;
+				document.getElementById("answer3-para").innerHTML = `<strong>Answer 3:</strong> ${question['Answer 3']}`;
+				document.getElementById("answer4-para").innerHTML = `<strong>Answer 4:</strong> ${question['Answer 4']}`;
+				document.getElementById("answer5-para").innerHTML = `<strong>Answer 5:</strong> ${question['Answer 5']}`;
+				document.getElementById("answer6-para").innerHTML = `<strong>Answer 6:</strong> ${question['Answer 6']}`;
+				document.getElementById("answer7-para").innerHTML = `<strong>Answer 7:</strong> ${question['Answer 7']}`;
+				document.getElementById("correct-answer-para").innerHTML = `<strong>Correct Answer:</strong> ${question['Correct Answer']}`;
+				document.getElementById("eo-para").innerHTML = `<strong>Exam Objective:</strong> ${question['EO']}`;
+				document.getElementById("feedback-para").innerHTML = `<strong>Feedback:</strong> ${question['Feedback']}`;
+				document.getElementById("tags-para").innerHTML = `<strong>Question Tags:</strong> `;
+				let numTags = question['Tags'].length;
+				for (let i = 0; i < numTags; i++) {
+					document.getElementById("tags-para").insertAdjacentHTML('beforeend', `${question['Tags'][i]}`);
+					if (i < numTags - 1) {
+						document.getElementById("tags-para").insertAdjacentHTML('beforeend', ` | `);
+					}
+				}
+			}
+
+			function showPreviousQuestion() {
+				loadQuestion( currentQ === 0 ? questionsArray[questionsArray.length - 1] : questionsArray[currentQ - 1]);
+			}
+
+			function showNextQuestion() {
+				loadQuestion( currentQ === questionsArray.length - 1 ? questionsArray[0] : questionsArray[currentQ + 1]);
+			}
+
+			function openAddTagPopup() {
+				document.getElementById("add-tag-popup").style.display = 'block';
+			}
+
+			function addTag() {
+				let tagText = document.getElementById("add-tag-text-editor").value;
+
+				let newLabel = document.createElement("label");
+				newLabel.className = "w3-padding-small hoverhighlightable";
+				let newInput = document.createElement("input");
+				newInput.setAttribute("type", "checkbox");
+				newInput.setAttribute("value", tagText);
+				newInput.className = "tag-checkbox w3-margin-right";
+				newInput.checked = true
+				newLabel.appendChild(newInput);
+				newLabel.insertAdjacentHTML('beforeend', tagText);
+
+				let list = document.getElementById("custom-tags-list");
+				list.appendChild(newLabel);
+
+				closeAddTagPopup();
+			}
+
+			function closeAddTagPopup() {
+				document.getElementById("add-tag-popup").style.display = 'none';
+				document.getElementById("add-tag-text-editor").value = "";
+			}
+
+			document.getElementById("add-tag").addEventListener('click', openAddTagPopup);
+			document.getElementById("add-tag-ok").addEventListener('click', addTag);
+			document.getElementById("add-tag-cancel").addEventListener('click', closeAddTagPopup);
+
+			function openUploadPopup() {
+				document.getElementById("load-file-popup").style.display = 'block';
+			}
+
+			function closeUploadPopup() {
+				document.getElementById("load-file-popup").style.display = 'none';
+				document.getElementById("file-elem").value="";
+				document.getElementById("filename-indicator").innerHTML="";
+			}
+
+			function handleFiles(event) {
+				let file = event.target.files[0];
+				let filename = file.name;
+				document.getElementById("filename-indicator").innerHTML=`File selected: ${filename}`;
+			}
+
+			function handleDragover(event) {
+				event.preventDefault(); // allows drop instead of only opening file in browser
+			}
+
+			function handleDragEnter(event) {
+				event.target.classList.add("drag-active");
+			}
+
+			function handleDragLeave(event) {
+				event.target.classList.remove("drag-active");
+			}
+
+			function handleDrop(event) {
+				event.preventDefault(); // prevents drop from also opening file in browser
+				event.target.classList.remove("drag-active");
+				if (!event.dataTransfer.files[0].name.endsWith('.csv')) {
+					alert('Only .csv files are allowed.');
+					return;
+				}
+				document.getElementById("file-elem").files = event.dataTransfer.files;
+				let file = document.getElementById("file-elem").files[0];
+				let filename = file.name;
+				document.getElementById("filename-indicator").innerHTML=`File selected: ${filename}`;
+			}
+
+			function loadFile(event) {
+				if (!document.getElementById("file-elem").files.length === 1) {
+					alert("No file detected.");
+				}
+				else {
+					let formData = new FormData();
+					formData.append('file', document.getElementById("file-elem").files[0]);
+					fetch('/upload', {
+						method: 'POST',
+						body: formData
+					})
+					.then(response => response.json())
+					.then(data => {
+						if (data.error) {
+							alert(data.error);
+						}
+						else {
+							questionsArray = [];
+							currentQ = "";
+							defaultFilename = data.suggestedFilename;
+							data.questions.forEach(element => questionsArray.push(element));
+							loadQuestion(questionsArray[0]);
+						}
+					})
+					let initialHiddenOnes = document.getElementsByClassName("initially-hidden");
+					Array.from(initialHiddenOnes).forEach(element => {
+						element.classList.remove("initially-hidden");
+					});
+					closeUploadPopup();
+				}
+			}
+
+			function gatherCheckedTags() {
+				let checkedTags = [];
+				let allTagsList = document.getElementsByClassName("tag-checkbox");
+				let listLen = allTagsList.length;
+				for (let i = 0; i < listLen; i++) {
+					if (allTagsList[i].checked === true) {
+						checkedTags.push(allTagsList[i].value);
+					}
+				}
+				return checkedTags;
+			}
+
+			function addTags() {
+				let tagsToAdd = gatherCheckedTags();
+				tagsToAdd.forEach(element => {
+					if (document.getElementById("apply-to-all").checked === true) {
+						questionsArray.forEach(q => {
+							if (!q['Tags'].includes(element)) {
+								q['Tags'].push(element);
+							}
+						});
+					}
+					else {
+						if (!questionsArray[currentQ]['Tags'].includes(element)) {
+							questionsArray[currentQ]['Tags'].push(element);
+						}
+					}
+				});
+				loadQuestion(questionsArray[currentQ]);
+			}
+
+			function removeTags() {
+				let tagsToRemove = gatherCheckedTags();
+				tagsToRemove.forEach(element => {
+					if (document.getElementById("apply-to-all").checked === true) {
+						questionsArray.forEach(q => {
+							if (q['Tags'].includes(element)) {
+								q['Tags'].splice(q['Tags'].indexOf(element), 1);
+							}
+						});
+					}
+					else {
+						if (questionsArray[currentQ]['Tags'].includes(element)) {
+							questionsArray[currentQ]['Tags'].splice(questionsArray[currentQ]['Tags'].indexOf(element), 1);
+						}
+					}
+				});
+				loadQuestion(questionsArray[currentQ]);
+			}
+
+			function isAlpha(char) {
+				return typeof char === 'string' ? /^[a-z]$/i.test(char) : false;
+			}
+
+			function isDigit(char) {
+				return /^\d$/.test(char);
+			}
+
+			function exportFile() {
+				if (document.getElementById("category-text-editor").value === "") {
+					alert("'Category' field cannot be left blank.");
+				}
+				else {
+					let exportFilename = document.getElementById("filename-editor").value;
+					if (!exportFilename) {
+						alert("No filename given.");
+					}
+					else {
+						if (!isDigit(exportFilename[0]) && !isAlpha(exportFilename[0])) {
+							alert("Filename must start with either a letter or a number.");
+						}
+						else
+						{
+							if (exportFilename.substring(exportFilename.length - 4) !== ".xml" || exportFilename.length < 5) {
+								exportFilename += ".xml";
+							}
+							const category = document.getElementById("category-text-editor").value;
+							fetch('/makexml', {
+								method: 'POST',
+								headers: { 'Content-Type': 'application/json' },
+								body: JSON.stringify({ category: category, qs: questionsArray })
+							})
+							.then(response => response.json())
+							.then(data => {
+								let blob = new Blob([data.xml], {type: "application/xml"});
+								let downloadURL = URL.createObjectURL(blob);
+
+								let downloadLink = document.createElement("a");
+								downloadLink.href = downloadURL;
+								downloadLink.download = exportFilename;
+								document.body.appendChild(downloadLink);
+								downloadLink.click();
+
+								URL.revokeObjectURL(downloadURL);
+								downloadLink.remove();
+
+								closeExportPopup();
+							})
+						}
+					}
+				}
+			}
+
+			function openExportPopup() {
+				if (document.getElementById("category-text-editor").value === "") {
+					alert("'Category' field cannot be left blank.");
+				}
+				else {
+					document.getElementById("export-file-popup").style.display = 'block';
+					document.getElementById("filename-editor").value = defaultFilename;
+				}
+			}
+
+			function closeExportPopup() {
+				document.getElementById("export-file-popup").style.display = 'none';
+				document.getElementById("filename-editor").value = defaultFilename;
+			}
+
+			document.getElementById("load-file").addEventListener('click', openUploadPopup);
+			document.getElementById("load-file-cancel").addEventListener('click', closeUploadPopup);
+			document.getElementById("file-elem").addEventListener('change', handleFiles);
+			document.getElementById("drop-area").addEventListener('dragover', handleDragover);
+			document.getElementById("drop-area").addEventListener('dragenter', handleDragEnter);
+			document.getElementById("drop-area").addEventListener('dragleave', handleDragLeave);
+			document.getElementById("drop-area").addEventListener('drop', handleDrop);
+			document.getElementById("load-file-ok").addEventListener('click', loadFile);
+			document.getElementById("prev").addEventListener('click', showPreviousQuestion);
+			document.getElementById("next").addEventListener('click', showNextQuestion);
+			document.getElementById("add-tags").addEventListener('click', addTags);
+			document.getElementById("remove-tags").addEventListener('click', removeTags);
+			document.getElementById("export-file").addEventListener('click', openExportPopup);
+			document.getElementById("export-cancel").addEventListener('click', closeExportPopup);
+			document.getElementById("export-ok").addEventListener('click', exportFile);
+		}
+	</script>
+</head>
+<body class="t901-blue-background">
+	<div class="w3-container">
+		<h2>Moodle CSV->XML Converter</h2>
+		<div class="w3-card-4 w3-padding w3-border-blue w3-margin-bottom w3-center">
+			<button id="load-file" class="w3-button w3-jumbo w3-border t901-darkgrey-background w3-margin-bottom w3-margin-top">Load File</button>
+		</div>
+		<div id="bulk" class="w3-row-padding w3-card-4 w3-padding w3-border-blue initially-hidden">
+			<div class="w3-half">
+				<div class="t901-green-background w3-border w3-padding w3-card-4">
+					<!--<label><b>Select Category:</b></label>
+					<select id="category" class="w3-select">
+						<option value="default">Default</option>
+					</select>-->
+					<!-- ^ This is a dropdown selector that can be used to force a selection
+						from a prepopulated set of categories, assuming we figure out how to spawn such a list.
+						In the meantime, this will be replaced with the following simple text box. -->
+					<label><b>Category:</b></label>
+					<input type="text" id="category-text-editor" class="w3-input w3-border w3-padding w3-margin-bottom">
+					<hr>
+					<label><b>Select Tags:</b></label>
+					<div id="tag-checklist" class="w3-border w3-padding w3-margin-bottom inner-colors">
+						<label class="w3-padding-small hoverhighlightable">
+							<input type="checkbox" class="tag-checkbox w3-margin-right" value="Test">Test
+						</label>
+						<label class="w3-padding-small hoverhighlightable">
+							<input type="checkbox" class="tag-checkbox w3-margin-right" value="Final Exam">Final Exam
+						</label>
+						<label class="w3-padding-small hoverhighlightable">
+							<input type="checkbox" class="tag-checkbox w3-margin-right" value="Mid-Term Exam">Mid-Term Exam
+						</label>
+						<label class="w3-padding-small hoverhighlightable">
+							<input type="checkbox" class="tag-checkbox w3-margin-right" value="Quiz">Quiz
+						</label>
+						<label class="w3-padding-small hoverhighlightable">
+							<input type="checkbox" class="tag-checkbox w3-margin-right" value="Review">Review
+						</label>
+					</div>
+
+					<label><b>Custom Tags:</b></label>
+					<div id="custom-tags-list" class="w3-border w3-padding inner-colors"></div>
+					<button id="add-tag" class="w3-button w3-small w3-border t901-blue-background">New Tag</button>
+					<hr>
+					<div>
+						<span id="toggle-label" class="show-inline">Apply tag actions to all questions:</span>
+						<label class="switch show-inline">
+							<input id="apply-to-all" type="checkbox" checked>
+							<span class="slider"></span>
+						</label>
+					</div>
+					<div>
+						<button id="add-tags" class="w3-button w3-border t901-blue-background w3-margin-bottom">Add Selected Tags</button>
+						<button id="remove-tags" class="w3-button w3-border t901-blue-background w3-margin-bottom">Remove Selected Tags</button>
+					</div>
+				</div>
+			</div>
+			<div class="w3-half">
+				<div class="t901-green-background w3-border w3-padding w3-card-4">
+					<div class="w3-center w3-margin-bottom">
+						<button id="prev" class="show-inline w3-button w3-small w3-border t901-blue-background">&lt;</button>
+						<h2 id="question-num-para" class="show-inline w3-padding w3-border inner-colors"></h2>
+						<button id="next" class="show-inline w3-button w3-small w3-border t901-blue-background">&gt;</button>
+					</div>
+					<div id="question-display" class="w3-border w3-padding inner-colors w3-margin-bottom">
+						<p id="question-para"></p>
+						<p id="answer1-para"></p>
+						<p id="answer2-para"></p>
+						<p id="answer3-para"></p>
+						<p id="answer4-para"></p>
+						<p id="answer5-para"></p>
+						<p id="answer6-para"></p>
+						<p id="answer7-para"></p>
+						<p id="correct-answer-para"></p>
+						<p id="eo-para"></p>
+						<p id="feedback-para"></p>
+					</div>
+					<div id="tags-display" class="w3-border w3-padding inner-colors">
+						<p id="tags-para"></p>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div id="export-div" class="w3-card-4 w3-padding w3-border-blue w3-margin-bottom w3-center initially-hidden">
+			<button id="export-file" class="w3-button w3-jumbo w3-border t901-darkgrey-background w3-margin-bottom w3-margin-top">Export File</button>
+		</div>
+	</div>
+
+	<!-- Popups -->
+	<div id="add-tag-popup" class="w3-modal">
+		<div class="w3-modal-content w3-border w3-padding t901-blue-background">
+			<h3>Add a new tag</h3>
+			<label>Enter the value for your new tag:</label>
+			<input type="text" id="add-tag-text-editor" class="w3-input w3-border w3-padding w3-margin-bottom">
+			<button id="add-tag-ok" class="w3-button w3-small t901-lightgrey-background">OK</button>
+			<button id="add-tag-cancel" class="w3-button w3-small t901-lightgrey-background">Cancel</button>
+		</div>
+	</div>
+
+	<div id="load-file-popup" class="w3-modal">
+		<div class="w3-modal-content w3-border w3-padding t901-blue-background">
+			<h3>Upload CSV</h3>
+			<div class="w3-card-4 w3-padding-large w3-center w3-margin-top w3-margin-bottom" id="drop-area">
+				<h4 id="drop-title">Drag & drop to upload</h4>
+				<p>or</p>
+				<label for="file-elem" class="w3-button w3-border t901-green-background">Select File</label>
+				<input type="file" id="file-elem" accept=".csv">
+			</div>
+			<span>
+				<p id="filename-indicator"></p>
+			</span>
+			<button id="load-file-ok" class="w3-button w3-small t901-lightgrey-background">OK</button>
+			<button id="load-file-cancel" class="w3-button w3-small t901-lightgrey-background">Cancel</button>
+		</div>
+	</div>
+
+	<div id="export-file-popup" class="w3-modal">
+		<div class="w3-modal-content w3-border w3-padding t901-blue-background">
+			<h3>Export File</h3>
+			<label>Enter the desired filename for your XML file:</label>
+			<input type="text" id="filename-editor" class="w3-input w3-border w3-padding w3-margin-bottom">
+			<button id="export-ok" class="w3-button w3-small t901-lightgrey-background">Export</button>
+			<button id="export-cancel" class="w3-button w3-small t901-lightgrey-background">Cancel</button>
+		</div>
+	</div>
+</body>
+</html>
